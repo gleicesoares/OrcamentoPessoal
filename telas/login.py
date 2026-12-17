@@ -6,8 +6,8 @@ from autenticacao import autenticar,criar_usuario,recuperar_senha
 class Login(QDialog):
     """Login com opção de criar perfil pessoal."""
     def __init__(self):
-        super().__init__(); self.usuario=None; self.setWindowTitle("Orçamento Pessoal Pro | Acesso"); self.setFixedSize(470,560)
-        self.setStyleSheet('QDialog{background:#0B1020;color:#EDF3FF;font-family:"Segoe UI"} QLabel{color:#EDF3FF} QLineEdit{background:#151D31;border:1px solid #293650;border-radius:9px;padding:12px;color:#EDF3FF} QPushButton{background:#1C2740;border:1px solid #293650;border-radius:9px;padding:12px;color:#EDF3FF;font-weight:600} QPushButton#go{background:#00D5E8;color:#0B1020;border:0} QLabel#muted{color:#9AA8C2}')
+        super().__init__(); self.usuario=None; self.setWindowTitle("Orçamento Pessoal Pro | Acesso"); self.setFixedSize(470,620)
+        self.setStyleSheet('QDialog{background:#0B1020;color:#EDF3FF;font-family:"Segoe UI"} QLabel{color:#EDF3FF} QLineEdit{background:#151D31;border:1px solid #293650;border-radius:9px;padding:12px;color:#EDF3FF} QPushButton{background:#1C2740;border:1px solid #293650;border-radius:9px;padding:7px 10px;color:#EDF3FF;font-weight:600;min-height:30px;max-height:38px} QPushButton#go{background:#00D5E8;color:#0B1020;border:0} QLabel#muted{color:#9AA8C2}')
         l=QVBoxLayout(self); l.setContentsMargins(34,32,34,30); l.setSpacing(13)
         brand=QLabel("◈  FINANCE"); brand.setStyleSheet("font-size:20px;font-weight:900;color:#00D5E8;letter-spacing:2px"); l.addWidget(brand)
         title=QLabel("Bem-vinda(o)"); title.setStyleSheet("font-size:28px;font-weight:800"); l.addWidget(title)
@@ -29,7 +29,7 @@ class Login(QDialog):
             if self.modo_criar:
                 self.usuario=criar_usuario(self.nome.text(),self.email.text(),self.senha.text())
                 QMessageBox.information(self,"Código de recuperação",
-                    f"Guarde este código em local seguro. Ele será mostrado apenas agora:\\n\\n{self.usuario[2]}\\n\\nNão compartilhe com ninguém.")
+                    f"Guarde este código em local seguro. Ele será mostrado apenas agora:\n\n{self.usuario[2]}\n\nNão compartilhe com ninguém.")
                 self.usuario=self.usuario[:2]
             else: self.usuario=autenticar(self.email.text(),self.senha.text())
             if not self.usuario: raise ValueError("E-mail ou senha incorretos.")

@@ -44,7 +44,7 @@ class Principal(QMainWindow):
         logo=QLabel("◈  FINANCE"); logo.setStyleSheet("font-size:18px;font-weight:900;letter-spacing:1px"); sl.addWidget(logo); tagline=QLabel("ORÇAMENTO PESSOAL"); tagline.setObjectName("muted"); tagline.setStyleSheet("font-size:10px;letter-spacing:2px"); sl.addWidget(tagline); sl.addSpacing(28)
         sl.addWidget(QLabel("MENU",objectName="muted"))
         for txt,desc in [("▦  Dashboard","dashboard"),("⇄  Lançamentos","lancamentos"),("◷  Orçamentos","orcamentos"),("⚙  Categorias","categorias")]:
-            b=QPushButton(txt); b.setMinimumHeight(42); b.clicked.connect(lambda checked=False,p=desc:self.ir_para(p)); sl.addWidget(b)
+            b=QPushButton(txt); b.setMinimumHeight(36); b.setMaximumHeight(40); b.clicked.connect(lambda checked=False,p=desc:self.ir_para(p)); sl.addWidget(b)
         sl.addStretch(); sl.addWidget(QLabel("APARÊNCIA",objectName="muted")); self.tema=QComboBox(); self.tema.addItems(TEMAS); self.tema.currentTextChanged.connect(self.mudar_tema); sl.addWidget(self.tema)
         backup_btn=QPushButton("↓  Criar backup"); backup_btn.clicked.connect(self.backup); sl.addWidget(backup_btn)
         restore_btn=QPushButton("↑  Restaurar backup"); restore_btn.clicked.connect(self.restaurar); sl.addWidget(restore_btn)
@@ -151,7 +151,7 @@ class Principal(QMainWindow):
         for i,x in enumerate(items):
             vals=[x.data.strftime("%d/%m/%Y"),x.descricao,x.categoria_nome,x.tipo.capitalize(),moeda(x.valor_centavos if x.tipo=="receita" else -x.valor_centavos)]
             for j,v in enumerate(vals): self.tabela.setItem(i,j,QTableWidgetItem(v))
-            actions=QWidget(); al=QHBoxLayout(actions); al.setContentsMargins(2,2,2,2); e=QPushButton("Editar"); d=QPushButton("Excluir"); d.setObjectName("danger"); e.clicked.connect(lambda checked=False,ident=x.id:self.editar(ident)); d.clicked.connect(lambda checked=False,ident=x.id:self.excluir(ident)); al.addWidget(e); al.addWidget(d); self.tabela.setCellWidget(i,5,actions)
+            actions=QWidget(); al=QHBoxLayout(actions); al.setContentsMargins(2,2,2,2); e=QPushButton("Editar"); d=QPushButton("Excluir"); e.setFixedSize(76,32); d.setFixedSize(76,32); d.setObjectName("danger"); e.clicked.connect(lambda checked=False,ident=x.id:self.editar(ident)); d.clicked.connect(lambda checked=False,ident=x.id:self.excluir(ident)); al.addWidget(e); al.addWidget(d); self.tabela.setCellWidget(i,5,actions)
 
     def exportar(self):
         """Exporta o mês selecionado para CSV."""
@@ -197,7 +197,11 @@ class Principal(QMainWindow):
         """Lista categorias com ação de exclusão."""
         cs=self.repo.categorias(); self.cat_table.setRowCount(len(cs))
         for i,c in enumerate(cs):
-            self.cat_table.setItem(i,0,QTableWidgetItem(c.nome)); self.cat_table.setItem(i,1,QTableWidgetItem("Receita" if c.tipo=="receita" else "Despesa")); b=QPushButton("Excluir"); b.setObjectName("danger"); b.clicked.connect(lambda checked=False,ident=c.id:self.excluir_categoria(ident)); self.cat_table.setCellWidget(i,2,b)
+            self.cat_table.setItem(i,0,QTableWidgetItem(c.nome)); self.cat_table.setItem(i,1,QTableWidgetItem("Receita" if c.tipo=="receita" else "Despesa"))
+            acao=QWidget(); al=QHBoxLayout(acao); al.setContentsMargins(0,0,0,0); al.setSpacing(0); al.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            b=QPushButton("Excluir"); b.setFixedSize(68,27); b.setObjectName("danger"); b.setFlat(True)
+            b.setStyleSheet("QPushButton#danger { background: transparent; border: none; padding: 0; } QPushButton#danger:hover { background: transparent; text-decoration: underline; }")
+            b.clicked.connect(lambda checked=False,ident=c.id:self.excluir_categoria(ident)); al.addWidget(b); self.cat_table.setCellWidget(i,2,acao)
 
     def backup(self):
         """Copia o banco de dados para um local escolhido pelo usuário."""

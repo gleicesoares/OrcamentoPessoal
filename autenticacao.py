@@ -13,7 +13,8 @@ def conectar():
         email TEXT NOT NULL COLLATE NOCASE UNIQUE,
         salt BLOB NOT NULL,
         senha_hash BLOB NOT NULL,
-        criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n        recovery_salt BLOB, recovery_hash BLOB)""")
+        criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        recovery_salt BLOB, recovery_hash BLOB)""")
     cols={r[1] for r in c.execute("PRAGMA table_info(usuarios)").fetchall()}
     if "recovery_salt" not in cols: c.execute("ALTER TABLE usuarios ADD COLUMN recovery_salt BLOB")
     if "recovery_hash" not in cols: c.execute("ALTER TABLE usuarios ADD COLUMN recovery_hash BLOB")
