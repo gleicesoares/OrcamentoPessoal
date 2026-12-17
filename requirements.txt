@@ -1,0 +1,1 @@
+PySide6>=6.6\npytest>=8.0\nreportlab>=4.0\n
