@@ -43,7 +43,7 @@ class Principal(QMainWindow):
         sidebar=QFrame(); sidebar.setFixedWidth(210); sidebar.setStyleSheet("border-right:1px solid #293650"); sl=QVBoxLayout(sidebar); sl.setContentsMargins(18,24,18,20)
         logo=QLabel("◈  FINANCE"); logo.setStyleSheet("font-size:18px;font-weight:900;letter-spacing:1px"); sl.addWidget(logo); tagline=QLabel("ORÇAMENTO PESSOAL"); tagline.setObjectName("muted"); tagline.setStyleSheet("font-size:10px;letter-spacing:2px"); sl.addWidget(tagline); sl.addSpacing(28)
         sl.addWidget(QLabel("MENU",objectName="muted"))
-        for txt,desc in [("▦  Dashboard","dashboard"),("⇄  Lançamentos","lancamentos"),("◷  Orçamentos","orcamentos"),("⚙  Categorias","categorias")]:
+        for txt,desc in [("▦  Dashboard","dashboard"),("⇄  Lançamentos","lancamentos"),("◷  Orçamentos","orcamentos"),("⚙  Categorias","categorias"),("▤  Quadro Kanban","kanban")]:
             b=QPushButton(txt); b.setMinimumHeight(36); b.setMaximumHeight(40); b.clicked.connect(lambda checked=False,p=desc:self.ir_para(p)); sl.addWidget(b)
         sl.addStretch(); sl.addWidget(QLabel("APARÊNCIA",objectName="muted")); self.tema=QComboBox(); self.tema.addItems(TEMAS); self.tema.currentTextChanged.connect(self.mudar_tema); sl.addWidget(self.tema)
         backup_btn=QPushButton("↓  Criar backup"); backup_btn.clicked.connect(self.backup); sl.addWidget(backup_btn)
@@ -52,8 +52,8 @@ class Principal(QMainWindow):
         logout_btn=QPushButton("↪  Sair da conta"); logout_btn.setObjectName("danger"); logout_btn.clicked.connect(self.sair_da_conta); sl.addWidget(logout_btn)
         footer=QLabel("SQLite local  •  PySide6"); footer.setObjectName("muted"); sl.addWidget(footer); outer.addWidget(sidebar)
         self.stack=QStackedWidget(); outer.addWidget(self.stack,1)
-        self.dashboard=self.criar_dashboard(); self.lancamentos=self.criar_lancamentos(); self.orcamentos=self.criar_orcamentos(); self.categorias_page=self.criar_categorias()
-        for page in [self.dashboard,self.lancamentos,self.orcamentos,self.categorias_page]: self.stack.addWidget(page)
+        self.dashboard=self.criar_dashboard(); self.lancamentos=self.criar_lancamentos(); self.orcamentos=self.criar_orcamentos(); self.categorias_page=self.criar_categorias(); self.kanban_page=self.criar_kanban()
+        for page in [self.dashboard,self.lancamentos,self.orcamentos,self.categorias_page,self.kanban_page]: self.stack.addWidget(page)
         self.atualizar()
 
     def pagina_base(self,titulo,sub):
@@ -73,8 +73,22 @@ class Principal(QMainWindow):
         return w
 
     def preparar_tabela(self,t):
-        """Configura tabela de movimentações."""
-        t.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch); t.horizontalHeader().setSectionResizeMode(2,QHeaderView.ResizeMode.Stretch); t.verticalHeader().hide(); t.setAlternatingRowColors(True); t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        """Configura tabelas com colunas adaptáveis e conteúdo sem cortes.
+
+        As colunas de texto ocupam o espaço livre; as colunas curtas acompanham
+        o conteúdo. A coluna de ações recebe espaço mínimo para seus controles.
+        """
+        header=t.horizontalHeader()
+        header.setMinimumSectionSize(72)
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        t.verticalHeader().hide()
+        t.verticalHeader().setDefaultSectionSize(40)
+        t.setAlternatingRowColors(True)
+        t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        t.setWordWrap(False)
+        t.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
 
     def criar_lancamentos(self):
         """Monta formulário e tabela de lançamentos com edição."""
@@ -84,7 +98,23 @@ class Principal(QMainWindow):
         actions=QHBoxLayout(); self.btn_salvar=QPushButton("＋ Registrar lançamento"); self.btn_salvar.setObjectName("primary"); self.btn_salvar.clicked.connect(self.salvar); self.btn_cancelar=QPushButton("Cancelar edição"); self.btn_cancelar.clicked.connect(self.limpar_form); self.btn_cancelar.hide(); actions.addWidget(self.btn_salvar); actions.addWidget(self.btn_cancelar); f.addRow(actions); l.addWidget(form)
         filterbar=QHBoxLayout(); self.filtro=QComboBox(); self.filtro.addItems(["Todos","Receitas","Despesas"]); self.filtro.currentTextChanged.connect(self.atualizar_tabela); filterbar.addWidget(QLabel("Filtro")); filterbar.addWidget(self.filtro); filterbar.addStretch(); export=QPushButton("Exportar CSV"); export.clicked.connect(self.exportar); filterbar.addWidget(export)
         pdf=QPushButton("Relatório PDF"); pdf.clicked.connect(self.exportar_pdf); filterbar.addWidget(pdf); l.addLayout(filterbar)
-        self.tabela=QTableWidget(0,6); self.tabela.setHorizontalHeaderLabels(["Data","Descrição","Categoria","Tipo","Valor","Ações"]); self.preparar_tabela(self.tabela); self.tabela.horizontalHeader().setSectionResizeMode(5,QHeaderView.ResizeMode.ResizeToContents); l.addWidget(self.tabela,1); self.editando=None; self.carregar_categorias(); return w
+        self.tabela=QTableWidget(0,6); self.tabela.setHorizontalHeaderLabels(["Data","Descrição","Categoria","Tipo","Valor","Ações"]); self.preparar_tabela(self.tabela)
+        header=self.tabela.horizontalHeader()
+        header.setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(2,QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(3,QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(4,QHeaderView.ResizeMode.ResizeToContents)
+        # A coluna Ações segue o mesmo padrão das demais colunas: cabeçalho
+        # centralizado, célula sem moldura extra e largura calculada pelo conteúdo.
+        header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.setSectionResizeMode(5,QHeaderView.ResizeMode.ResizeToContents)
+        self.tabela.setColumnWidth(0,105)
+        self.tabela.setColumnWidth(3,100)
+        self.tabela.setColumnWidth(4,130)
+        self.tabela.setColumnWidth(5,160)
+        self.tabela.setMinimumWidth(760)
+        l.addWidget(self.tabela,1); self.editando=None; self.carregar_categorias(); return w
 
     def criar_orcamentos(self):
         """Página para definir limites por categoria e consultar utilização."""
@@ -101,9 +131,76 @@ class Principal(QMainWindow):
         row=QHBoxLayout(); self.cat_nome=QLineEdit(); self.cat_nome.setPlaceholderText("Nome da nova categoria"); self.cat_tipo=QComboBox(); self.cat_tipo.addItem("Despesa","despesa"); self.cat_tipo.addItem("Receita","receita"); add=QPushButton("Adicionar categoria"); add.setObjectName("primary"); add.clicked.connect(self.nova_categoria); row.addWidget(self.cat_nome,2); row.addWidget(self.cat_tipo); row.addWidget(add); l.addLayout(row)
         self.cat_table=QTableWidget(0,3); self.cat_table.setHorizontalHeaderLabels(["Categoria","Tipo","Ação"]); self.preparar_tabela(self.cat_table); self.cat_table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch); l.addWidget(self.cat_table,1); return w
 
+    def criar_kanban(self):
+        """Quadro visual para organizar tarefas pessoais e financeiras."""
+        w,l=self.pagina_base("Quadro Kanban","Organize seus objetivos financeiros em etapas e acompanhe seu progresso.")
+        form=QFrame(); form.setObjectName("panel"); row=QHBoxLayout(form); row.setContentsMargins(16,14,16,14)
+        self.kanban_titulo=QLineEdit(); self.kanban_titulo.setPlaceholderText("Ex.: Revisar despesas do mês")
+        self.kanban_desc=QLineEdit(); self.kanban_desc.setPlaceholderText("Detalhes ou observações (opcional)")
+        add=QPushButton("＋ Adicionar tarefa"); add.setObjectName("primary"); add.clicked.connect(self.adicionar_tarefa_kanban)
+        row.addWidget(self.kanban_titulo,2); row.addWidget(self.kanban_desc,3); row.addWidget(add); l.addWidget(form)
+        info=QHBoxLayout(); info.addWidget(QLabel("PLANEJE  ·  EXECUTE  ·  CONCLUA",objectName="muted")); info.addStretch()
+        self.kanban_resumo=QLabel(); self.kanban_resumo.setObjectName("muted"); info.addWidget(self.kanban_resumo); l.addLayout(info)
+        board=QHBoxLayout(); board.setSpacing(14); self.kanban_colunas={}
+        for status,emoji in [("A fazer","◷"),("Em andamento","↗"),("Concluído","✓")]:
+            panel=QFrame(); panel.setObjectName("panel"); panel.setMinimumWidth(210); panel.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
+            col=QVBoxLayout(panel); col.setContentsMargins(13,14,13,13); col.setSpacing(10)
+            head=QHBoxLayout(); title=QLabel(f"{emoji}  {status}",objectName="title"); count=QLabel("0"); count.setObjectName("muted"); head.addWidget(title); head.addStretch(); head.addWidget(count); col.addLayout(head)
+            line=QFrame(); line.setFixedHeight(3); line.setStyleSheet(f"background:{TEMAS[self.tema_atual]['accent']};border:0;border-radius:2px"); col.addWidget(line)
+            content=QVBoxLayout(); content.setSpacing(9); col.addLayout(content); col.addStretch()
+            self.kanban_colunas[status]=(content,count)
+            board.addWidget(panel,1)
+        l.addLayout(board,1)
+        return w
+
+    def adicionar_tarefa_kanban(self):
+        try:
+            self.repo.adicionar_tarefa(self.kanban_titulo.text(),self.kanban_desc.text())
+            self.kanban_titulo.clear(); self.kanban_desc.clear(); self.atualizar_kanban()
+        except Exception as e: QMessageBox.warning(self,"Kanban",str(e))
+
+    def editar_tarefa_kanban(self,ident,titulo,descricao):
+        novo,ok=QInputDialog.getText(self,"Editar tarefa","Título:",text=titulo)
+        if not ok: return
+        detalhe,ok=QInputDialog.getMultiLineText(self,"Detalhes da tarefa","Descrição:",descricao)
+        if not ok: return
+        try: self.repo.atualizar_tarefa(ident,novo,detalhe); self.atualizar_kanban()
+        except Exception as e: QMessageBox.warning(self,"Kanban",str(e))
+
+    def atualizar_kanban(self):
+        if not hasattr(self,"kanban_colunas"): return
+        tarefas=self.repo.tarefas_kanban(); total=len(tarefas); concluidas=sum(t["status"]=="Concluído" for t in tarefas)
+        self.kanban_resumo.setText(f"{concluidas} de {total} tarefas concluídas")
+        for status,(layout,count) in self.kanban_colunas.items():
+            while layout.count():
+                item=layout.takeAt(0)
+                if item.widget(): item.widget().deleteLater()
+            itens=[t for t in tarefas if t["status"]==status]; count.setText(str(len(itens)))
+            for tarefa in itens:
+                card_widget=QFrame(); card_widget.setObjectName("panel"); card_widget.setStyleSheet("QFrame#panel { border-radius:10px; }")
+                box=QVBoxLayout(card_widget); box.setContentsMargins(11,10,11,10); box.setSpacing(7)
+                title=QLabel(tarefa["titulo"]); title.setWordWrap(True); title.setStyleSheet("font-weight:700;font-size:13px"); box.addWidget(title)
+                if tarefa["descricao"]:
+                    desc=QLabel(tarefa["descricao"]); desc.setWordWrap(True); desc.setObjectName("muted"); box.addWidget(desc)
+                actions=QHBoxLayout(); edit=QPushButton("Editar"); edit.clicked.connect(lambda checked=False,t=tarefa:self.editar_tarefa_kanban(t["id"],t["titulo"],t["descricao"]))
+                delete=QPushButton("Excluir"); delete.setObjectName("danger"); delete.clicked.connect(lambda checked=False,i=tarefa["id"]:self.excluir_tarefa_kanban(i))
+                actions.addWidget(edit); actions.addWidget(delete); box.addLayout(actions)
+                move=QComboBox(); move.addItems(["Mover para…","A fazer","Em andamento","Concluído"]); move.setCurrentIndex(0)
+                move.currentTextChanged.connect(lambda value,i=tarefa["id"]:self.mover_tarefa_kanban(i,value) if value!="Mover para…" else None)
+                box.addWidget(move); layout.addWidget(card_widget)
+            layout.addStretch()
+
+    def mover_tarefa_kanban(self,ident,status):
+        try: self.repo.mover_tarefa(ident,status); self.atualizar_kanban()
+        except Exception as e: QMessageBox.warning(self,"Kanban",str(e))
+
+    def excluir_tarefa_kanban(self,ident):
+        if QMessageBox.question(self,"Excluir tarefa","Deseja excluir esta tarefa?")==QMessageBox.StandardButton.Yes:
+            self.repo.remover_tarefa(ident); self.atualizar_kanban()
+
     def ir_para(self,pagina):
         """Muda de página pela navegação lateral e atualiza os dados."""
-        mapa={"dashboard":0,"lancamentos":1,"orcamentos":2,"categorias":3}; self.stack.setCurrentIndex(mapa[pagina]); self.atualizar()
+        mapa={"dashboard":0,"lancamentos":1,"orcamentos":2,"categorias":3,"kanban":4}; self.stack.setCurrentIndex(mapa[pagina]); self.atualizar()
 
     def mudar_tema(self,nome):
         """Aplica tema instantaneamente a toda a interface."""
@@ -151,7 +248,29 @@ class Principal(QMainWindow):
         for i,x in enumerate(items):
             vals=[x.data.strftime("%d/%m/%Y"),x.descricao,x.categoria_nome,x.tipo.capitalize(),moeda(x.valor_centavos if x.tipo=="receita" else -x.valor_centavos)]
             for j,v in enumerate(vals): self.tabela.setItem(i,j,QTableWidgetItem(v))
-            actions=QWidget(); al=QHBoxLayout(actions); al.setContentsMargins(2,2,2,2); e=QPushButton("Editar"); d=QPushButton("Excluir"); e.setFixedSize(76,32); d.setFixedSize(76,32); d.setObjectName("danger"); e.clicked.connect(lambda checked=False,ident=x.id:self.editar(ident)); d.clicked.connect(lambda checked=False,ident=x.id:self.excluir(ident)); al.addWidget(e); al.addWidget(d); self.tabela.setCellWidget(i,5,actions)
+            # Área de ações com largura reservada e botões sem texto cortado.
+            actions=QWidget()
+            al=QHBoxLayout(actions)
+            al.setContentsMargins(2,0,2,0)
+            al.setSpacing(10)
+            al.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            e=QPushButton("Editar")
+            d=QPushButton("Excluir")
+            # Controles discretos, com aparência de conteúdo da célula, iguais
+            # visualmente às colunas Tipo e Valor (sem caixas/bordas extras).
+            for button in (e,d):
+                button.setFixedSize(62,28)
+                button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+                button.setFlat(True)
+                button.setToolTip(button.text())
+                button.setStyleSheet("QPushButton { background: transparent; border: 0; border-radius: 0; padding: 0; min-height: 24px; max-height: 28px; font-weight: 600; } QPushButton:hover { background: rgba(128, 145, 180, 35); border: 0; }")
+            d.setObjectName("danger")
+            e.clicked.connect(lambda checked=False,ident=x.id:self.editar(ident))
+            d.clicked.connect(lambda checked=False,ident=x.id:self.excluir(ident))
+            al.addWidget(e)
+            al.addWidget(d)
+            self.tabela.setCellWidget(i,5,actions)
+            self.tabela.setRowHeight(i,40)
 
     def exportar(self):
         """Exporta o mês selecionado para CSV."""
@@ -199,7 +318,7 @@ class Principal(QMainWindow):
         for i,c in enumerate(cs):
             self.cat_table.setItem(i,0,QTableWidgetItem(c.nome)); self.cat_table.setItem(i,1,QTableWidgetItem("Receita" if c.tipo=="receita" else "Despesa"))
             acao=QWidget(); al=QHBoxLayout(acao); al.setContentsMargins(0,0,0,0); al.setSpacing(0); al.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            b=QPushButton("Excluir"); b.setFixedSize(68,27); b.setObjectName("danger"); b.setFlat(True)
+            b=QPushButton("Excluir"); b.setFixedSize(62,28); b.setObjectName("danger"); b.setFlat(True); b.setStyleSheet("QPushButton { background: transparent; border: 0; border-radius: 0; padding: 0; min-height: 24px; max-height: 28px; font-weight: 600; } QPushButton:hover { background: rgba(128, 145, 180, 35); border: 0; }")
             b.setStyleSheet("QPushButton#danger { background: transparent; border: none; padding: 0; } QPushButton#danger:hover { background: transparent; text-decoration: underline; }")
             b.clicked.connect(lambda checked=False,ident=c.id:self.excluir_categoria(ident)); al.addWidget(b); self.cat_table.setCellWidget(i,2,acao)
 
@@ -245,6 +364,7 @@ class Principal(QMainWindow):
     def atualizar(self):
         """Atualiza os conteúdos de todas as páginas."""
         self.atualizar_dashboard(); self.atualizar_tabela(); self.atualizar_orcamentos(); self.atualizar_categorias()
+        if hasattr(self,"kanban_colunas"): self.atualizar_kanban()
 
     def sair_da_conta(self):
         """Pede confirmação e solicita retorno à tela de login sem apagar dados."""

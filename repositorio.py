@@ -133,3 +133,30 @@ class Repositorio:
             w.writerow(["Data","Descrição","Categoria","Tipo","Valor (R$)"])
             for x in itens:
                 w.writerow([x.data.strftime("%d/%m/%Y"),x.descricao,x.categoria_nome,x.tipo,f"{x.valor_centavos/100:.2f}".replace(".",",")])
+
+    # Quadro Kanban: tarefas ficam salvas no mesmo banco de dados do perfil.
+    def tarefas_kanban(self):
+        with self._conn() as c:
+            rows=c.execute("SELECT id,titulo,descricao,status,criado_em FROM tarefas_kanban ORDER BY id DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    def adicionar_tarefa(self,titulo,descricao=''):
+        titulo=str(titulo).strip(); descricao=str(descricao).strip()
+        if not titulo: raise ValueError("Informe um título para a tarefa.")
+        with self._conn() as c:
+            c.execute("INSERT INTO tarefas_kanban(titulo,descricao) VALUES (?,?)",(titulo,descricao))
+
+    def atualizar_tarefa(self,ident,titulo,descricao):
+        titulo=str(titulo).strip(); descricao=str(descricao).strip()
+        if not titulo: raise ValueError("Informe um título para a tarefa.")
+        with self._conn() as c:
+            c.execute("UPDATE tarefas_kanban SET titulo=?,descricao=? WHERE id=?",(titulo,descricao,ident))
+
+    def mover_tarefa(self,ident,status):
+        if status not in ("A fazer","Em andamento","Concluído"): raise ValueError("Etapa inválida.")
+        with self._conn() as c:
+            c.execute("UPDATE tarefas_kanban SET status=? WHERE id=?",(status,ident))
+
+    def remover_tarefa(self,ident):
+        with self._conn() as c:
+            c.execute("DELETE FROM tarefas_kanban WHERE id=?",(ident,))

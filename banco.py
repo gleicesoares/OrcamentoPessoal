@@ -33,7 +33,14 @@ def inicializar(caminho=None):
           mes INTEGER NOT NULL CHECK(mes BETWEEN 1 AND 12),
           limite_centavos INTEGER NOT NULL CHECK(limite_centavos>0),
           UNIQUE(categoria_id,ano,mes));
+        CREATE TABLE IF NOT EXISTS tarefas_kanban(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          titulo TEXT NOT NULL,
+          descricao TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'A fazer' CHECK(status IN ('A fazer','Em andamento','Concluído')),
+          criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS idx_lancamentos_data ON lancamentos(data);
+        CREATE INDEX IF NOT EXISTS idx_kanban_status ON tarefas_kanban(status);
         """)
         conn.executemany("INSERT OR IGNORE INTO categorias(nome,tipo) VALUES (?,?)", [
           ("Salário","receita"),("Freelance","receita"),("Investimentos","receita"),

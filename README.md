@@ -65,3 +65,8 @@ O banco de usuários e os bancos de perfil são criados no diretório do program
 - `orcamento_pessoal_pro_icon.png`: versão de alta resolução para materiais e interfaces.
 - `main.py` carrega o ícone da janela automaticamente.
 - `build_windows.bat` e `OrcamentoPessoalPro.spec` incluem o ícone ao empacotar.
+
+## Quadro Kanban
+A versão inclui um quadro Kanban integrado ao banco de dados de cada perfil,
+com colunas **A fazer**, **Em andamento** e **Concluído**. É possível criar,
+editar, mover e excluir tarefas; os cartões permanecem salvos entre sessões.
